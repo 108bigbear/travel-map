@@ -11,7 +11,7 @@ const MODES = {
   ship: ['เรือ', svg('<path d="M10 2h4v3h3.500v5.300L21 11.700 18.700 17c-.9 0-1.500-.5-2.200-1-1.300 1.300-3.100 1.300-4.500 0-1.400 1.300-3.200 1.300-4.500 0-.7.5-1.300 1-2.200 1L3 11.700l3.500-1.400V5H10zm-1.500 5v2.600L12 8.300l3.500 1.300V7zM3 19c1.600 0 2.900-.4 4.500-1.300 1.500.9 3 .9 4.500 0 1.500.9 3 .9 4.500 0C18.100 18.600 19.400 19 21 19v2c-1.600 0-3.100-.3-4.500-1-1.500.8-3 .8-4.500 0-1.500.8-3 .8-4.500 0-1.400.7-2.900 1-4.500 1z"/>')]
 };
 const PLAY = svg('<path d="M7 4l14 8-14 8z"/>'), PAUSE = svg('<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>');
-const I = { pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'), bin: svg('<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>'), swap: svg('<path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>') };
+const I = { pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'), bin: svg('<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>'), swap: svg('<path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), grip: svg('<path d="M8 5h3v3H8zM13 5h3v3h-3zM8 10.500h3v3H8zM13 10.500h3v3h-3zM8 16h3v3H8zM13 16h3v3h-3z"/>') };
 
 let P = [], trip, film, globe, t = 0, playing = false, last = 0, busy = false, ready = false, job = 0, loaded = '';
 const KEY = 'trip-map-1';
@@ -47,6 +47,45 @@ function picker(value, label, onPick) {
   box.input = inp; return box;
 }
 
+/* ---------- press, hold and drag to reorder ---------- */
+let held = null;
+$('stops').addEventListener('touchmove', e => { if (held) e.preventDefault(); }, { passive: false });
+$('stops').addEventListener('touchend', e => { if (held) e.preventDefault(); }, { passive: false });
+$('stops').addEventListener('contextmenu', e => { if (held) e.preventDefault(); });
+// item: the thing that moves. grip: starts at once. zone: starts after a long press by finger. fold: shrink the cards meanwhile.
+function sortable(item, grip, zone, moved, fold) {
+  const begin = (y, id) => {
+    const box = item.parentElement, from = [...box.children].indexOf(item), top0 = item.getBoundingClientRect().top; if (box.children.length < 2) return;
+    stop(); document.activeElement?.blur(); settle(); if (!item.isConnected) return;
+    if (fold) { box.classList.add('fold'); scrollBy(0, item.getBoundingClientRect().top - top0); }
+    const kids = [...box.children], R = kids.map(k => { const r = k.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height }; }), me = R[from], hold = fold ? me.h / 2 : y - top0, gap = R.length > 1 ? R[1].top - R[0].top - R[0].h : 0;
+    let to = from, cur = y, raf; box.classList.add('sorting'); item.classList.add('held'); held = item; navigator.vibrate?.(15);
+    const place = () => {
+      const top = cur + scrollY - hold, mid = top + me.h / 2; item.style.transform = `translateY(${top - me.top}px)`;
+      to = R.reduce((n, r, k) => k !== from && (k < from ? mid < r.top + r.h / 2 + me.h / 2 - 4 && mid < r.top + r.h : false) ? n - 1 : k > from && mid > r.top ? n + 1 : n, from);
+      kids.forEach((k, n) => { if (k !== item) k.style.transform = n > from && n <= to ? `translateY(${-me.h - gap}px)` : n < from && n >= to ? `translateY(${me.h + gap}px)` : ''; });
+    };
+    const roll = () => { const v = cur < 110 ? cur - 110 : cur > innerHeight - 130 ? cur - innerHeight + 130 : 0; if (v) { scrollBy(0, v / 6); place(); } raf = requestAnimationFrame(roll); };
+    const move = e => { if (e.pointerId === id) { cur = e.clientY; place(); } };
+    const end = e => {
+      if (e.pointerId !== id) return; cancelAnimationFrame(raf); for (const [t, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]]) removeEventListener(t, f);
+      const y1 = item.getBoundingClientRect().top; box.classList.remove('sorting', 'fold'); kids.forEach(k => { k.style.transform = ''; k.classList.remove('held'); }); setTimeout(() => held = null, 60);
+      const eat = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, true); setTimeout(() => removeEventListener('click', eat, true), 80);
+      const ok = e.type === 'pointerup' && to !== from; if (ok) moved(from, to);
+      if (fold) { const c = $('stops').children[ok ? to : from]; scrollBy(0, c.getBoundingClientRect().top - Math.max(70, y1)); }
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); place(); raf = requestAnimationFrame(roll);
+  };
+  grip.onpointerdown = e => { if (e.button || held) return; e.preventDefault(); e.stopPropagation(); begin(e.clientY, e.pointerId); };
+  grip.onkeydown = e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key], n = item.parentElement.children, i = [...n].indexOf(item); if (!d) return; e.preventDefault(); if (i + d >= 0 && i + d < n.length) moved(i, i + d, true); };
+  zone.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || held || e.target.closest('button,.list') || e.target === document.activeElement) return;
+    const y = e.clientY, x = e.clientX, off = () => { clearTimeout(tm); for (const t of ['pointerup', 'pointercancel']) removeEventListener(t, off); removeEventListener('pointermove', far); }, far = m => { if (Math.hypot(m.clientX - x, m.clientY - y) > 9) off(); };
+    const tm = setTimeout(() => { off(); begin(y, e.pointerId); }, 330); addEventListener('pointermove', far); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, off);
+  });
+}
+const shift = (a, i, j) => a.splice(j, 0, a.splice(i, 1)[0]);
+
 /* ---------- route editor: one card per trip, each with its own origin and destination ---------- */
 const stops = l => [l.from, ...(l.via || []), l.to], arrive = l => l.round ? l.from : l.to;
 const done = l => stops(l).every((p, i, a) => p && !same(p, a[i - 1])) && !same(l.from, l.to);
@@ -60,7 +99,13 @@ function editor(focus) {
     });
     const nm = el('input', { className: 'name', type: 'text', maxLength: 40, value: place?.name || '', placeholder: 'ชื่อบนป้ายในวิดีโอ', hidden: !place?.name }); nm.setAttribute('aria-label', 'ชื่อบนป้ายในวิดีโอ');
     nm.oninput = () => { for (const q of L) for (const p of stops(q)) if (same(p, place)) p.name = nm.value.trim(); changed(i, true); };
-    return el('div', { className: 'end' }, el('span', { textContent: word }), el('div', { className: 'row' }, pick, btn(I.pen, 'เปลี่ยนชื่อบนป้าย', () => { nm.hidden = false; nm.focus(); }, !place), ...(o === l ? [] : [btn(I.bin, 'ลบจุดนี้', () => { o.splice(key, 1); redo(i); })])), nm);
+    const grip = btn(I.grip, `ลากเพื่อสลับลำดับ ${word}`, null); grip.classList.add('grip');
+    const box = el('div', { className: 'end' }, el('span', { textContent: word }), el('div', { className: 'row' }, grip, pick, btn(I.pen, 'เปลี่ยนชื่อบนป้าย', () => { nm.hidden = false; nm.focus(); }, !place), ...(o === l ? [] : [btn(I.bin, 'ลบจุดนี้', () => { o.splice(key, 1); redo(i); })])), nm);
+    sortable(box, grip, box, (a, b, key) => { // the same cities in a new order: first is the origin, last the destination
+      const S = stops(l), old = arrive(l), n = L[i + 1]; shift(S, a, b); l.from = S.shift(); l.to = S.pop(); if (S.length) l.via = S; const now = arrive(l);
+      if (n && now && same(n.from, old)) n.from = { ...now }; redo(i); if (key) $('stops').children[i].querySelectorAll('.end .grip')[b].focus();
+    });
+    return box;
   };
   const boxes = () => [...$('stops').querySelectorAll('[role=combobox]')], keep = focus ? -1 : boxes().indexOf(document.activeElement), half = keep >= 0 && document.activeElement.dataset.typing ? document.activeElement.value : null;
   $('stops').replaceChildren(...L.map((l, i) => {
@@ -71,11 +116,13 @@ function editor(focus) {
       if (round && n && !n.round && n.mode === l.mode && l.from && l.to && same(n.from, l.to) && same(n.to, l.from) && !n.via?.length) { L.splice(i + 1, 1); m = `รวมเที่ยวที่ ${i + 2} เป็นขากลับของเที่ยวที่ ${i + 1} แล้ว`; }
       else if (n && !n.to && arrive(l)) n.from = { ...arrive(l) }; redo(i); if (m) say(m); }; way.append(b); }
     const extra = el('div', { className: 'extra' }, way, el('button', { className: 'via', textContent: '+ ' + TRANSFER[l.mode], disabled: (l.via?.length || 0) >= 4, onclick: () => { (l.via ||= []).push(null); editor(); save(); changed(i); const c = $('stops').children[i].querySelectorAll('.end'); c[c.length - 2].querySelector('input').focus(); } }));
-    const head = el('header', {}, el('h3', { textContent: 'เที่ยวที่ ' + (i + 1) }),
+    const grab = btn(I.grip, `ลากเพื่อสลับลำดับเที่ยวที่ ${i + 1}`, null, L.length < 2); grab.classList.add('grip');
+    const head = el('header', {}, grab, el('h3', {}, 'เที่ยวที่ ' + (i + 1), el('div', { className: 'way', textContent: stops(l).map(p => nameOf(p) || '…').join(' → ') })),
       btn(I.swap, 'สลับต้นทางกับปลายทาง', () => { [l.from, l.to] = [l.to, l.from]; l.via?.reverse(); redo(i); }, !l.from && !l.to),
       btn(I.up, 'เลื่อนเที่ยวนี้ขึ้น', () => { [L[i - 1], L[i]] = [L[i], L[i - 1]]; redo(i - 1); }, !i),
       btn(I.bin, 'ลบเที่ยวนี้', () => { const p = L[i - 1], n = L[i + 1]; if (p && n && same(n.from, arrive(l)) && arrive(p) && !same(arrive(p), n.to)) n.from = { ...arrive(p) }; L.splice(i, 1); redo(Math.min(i, L.length - 1)); }, L.length < 2));
     const li = el('li', { className: 'leg' }, head, el('div', { className: 'ends' }, end(l, i, 'from', 'ต้นทาง'), ...(l.via || []).map((_, k) => end(l, i, k, TRANSFER[l.mode] + (l.via.length > 1 ? 'ที่ ' + (k + 1) : ''), l.via)), end(l, i, 'to', 'ปลายทาง')), extra, m), c = $('color').value; li.style.setProperty('--c', c === 'multi' ? PALETTE[i % PALETTE.length] : c === '#ffffff' ? '#9aa7b2' : c);
+    sortable(li, grab, head, (a, b, key) => { shift(L, a, b); redo(b); if (key) $('stops').children[b].querySelector('.grip').focus(); }, true);
     const p = L[i - 1], S = stops(l), add = t => li.append(el('p', { className: 'note', textContent: t }));
     if (S.some((q, k) => q && same(q, S[k - 1])) || same(l.from, l.to)) add('มีเมืองซ้ำกันในเที่ยวนี้ เลือกใหม่หนึ่งช่อง');
     else { if (l.round && done(l)) add('ขากลับ (ใส่ให้อัตโนมัติ): ' + S.slice().reverse().map(nameOf).join(' → ')); if (p && arrive(p) && l.from && !same(arrive(p), l.from)) add(`ไม่ได้เริ่มจาก${nameOf(arrive(p))} กล้องจะเลื่อนไปที่ต้นทางนี้ให้เอง`); }

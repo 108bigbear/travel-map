@@ -82,7 +82,17 @@ h2{font-size:18px;margin:0 0 10px;font-weight:600}
 .via{background:none;border:1.5px dashed var(--line);color:var(--sea);font-weight:500;min-height:50px}
 .adds{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.adds button{flex:1 1 180px}
 .note{margin:8px 0 0;font-size:14px;color:var(--mute)}
-@container (min-width:560px){.ends{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+.tip{margin:-6px 0 12px;font-size:14px;color:var(--mute)}
+.grip{width:32px;margin-left:-8px;cursor:grab;touch-action:none}
+.ic.grip svg{fill:currentColor;stroke:none}
+.leg header,.end>span{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.leg header .way{display:none;font-size:14px;color:var(--mute);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leg,.end{background:var(--bg)}
+.sorting>*{transition:transform .16s}
+.sorting>.held{transition:none;position:relative;z-index:8;border-radius:12px;box-shadow:0 8px 26px #0005;cursor:grabbing}
+.end.held{outline:8px solid var(--bg);outline-offset:0}
+.fold .ends,.fold .extra,.fold .modes,.fold .note,.fold header .ic:not(.grip){display:none}
+.fold .leg{padding-block:8px}.fold .leg header .way{display:block}
 .modes{display:flex;gap:4px;margin-top:12px}
 .modes button{flex:1;padding:0;display:grid;place-items:center;align-content:center;min-height:58px;font-size:13px;line-height:1.3}
 .modes svg{width:26px;height:26px;fill:currentColor}
@@ -111,6 +121,7 @@ h2{font-size:18px;margin:0 0 10px;font-weight:600}
   </div>
   <div>
     <h2>เส้นทาง</h2>
+    <p class="tip">กดค้างแล้วลาก เพื่อสลับลำดับเมืองหรือเที่ยว</p>
     <ol id="stops"></ol>
     <div class="adds"><button id="add">+ เพิ่มเที่ยวเดินทาง</button><button id="home">+ ขากลับไปจุดเริ่มต้น</button></div>
   </div>

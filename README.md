@@ -33,6 +33,8 @@
 
 ข้อมูลที่กรอกบันทึกอัตโนมัติในเบราว์เซอร์ ปิดแล้วเปิดใหม่ก็ยังอยู่
 
+สลับลำดับเมืองหรือเที่ยวได้ โดยกดค้างแล้วลาก หรือจับที่จุดหกจุดด้านซ้าย
+
 อยากเริ่มใหม่ทั้งหมด กด **เริ่มทริปใหม่** ที่มุมบน ถ้ากดพลาด กด **กู้ทริปเดิมกลับมา**
 
 > ไม่เจอเมืองที่ต้องการ? ลองพิมพ์ชื่ออังกฤษ หรือวางพิกัด เช่น `13.75, 100.50` แล้วกดรูปดินสอเพื่อตั้งชื่อเอง
@@ -84,6 +86,8 @@ A web app that turns your trips into an animated map video. Pick cities and vehi
 6. Set the aspect ratio (**สัดส่วน**), speed (**ความเร็ว**) and line colour (**สีเส้นทาง**), then press play to preview. On a phone, first press **ดูตัวอย่างคลิป** (preview); **กลับไปแก้เส้นทาง** takes you back to editing.
 
 What you enter is saved automatically in your browser.
+
+To reorder cities or trips, press and hold, then drag, or use the six-dot handle on the left.
 
 To clear everything, press **เริ่มทริปใหม่** at the top. **กู้ทริปเดิมกลับมา** brings the old trip back.
 
