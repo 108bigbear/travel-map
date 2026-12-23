@@ -178,7 +178,7 @@ $('out').addEventListener('pointermove', e => $('out').style.cursor = onTitle(e)
 
 /* ---------- two steps on a phone, and hiding the video ---------- */
 const phone = matchMedia('(max-width:820px)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
-async function show(play) { if (!visible() || !film?.legs.length || busy) return; paint(); await sharpen(); if (!visible() || busy) return; paint(); if (play && !calm.matches && !playing) { t = 0; start(); } }
+async function show(play) { if (!visible() || !film?.legs.length || busy) return; paint(); await sharpen(); if (!visible() || busy) return; paint(); if (play && !calm.matches && !playing && !$('hello').open) { t = 0; start(); } }
 function step(s) {
   if (s === 'preview' && phone.matches) {
     const bad = trip?.legs.findIndex(l => !done(l)) ?? -1;
@@ -222,12 +222,26 @@ async function make() {
 const label = () => $('make').textContent = file ? 'บันทึก MP4 ลงเครื่อง' : 'สร้างไฟล์ MP4';
 async function keep() {
   const filename = 'travel-map.mp4', dl = window.claude ? await window.claude.use('downloads') : null;
-  if (dl) try { await dl.save({ filename, data: file }); say('ส่งไฟล์ให้บันทึกแล้ว'); } catch (e) { say(e.code === 'declined' ? 'ยังไม่ได้บันทึก กดอีกครั้งได้' : e.code === 'host_unavailable' ? 'แอพนี้บันทึกไฟล์ไม่ได้ เปิดหน้านี้ในเบราว์เซอร์แล้วลองใหม่' : 'บันทึกไม่สำเร็จ ลองอีกครั้ง'); }
+  if (dl) try { await dl.save({ filename, data: file }); say('ส่งไฟล์ให้บันทึกแล้ว'); $('love').hidden = false; } catch (e) { say(e.code === 'declined' ? 'ยังไม่ได้บันทึก กดอีกครั้งได้' : e.code === 'host_unavailable' ? 'แอพนี้บันทึกไฟล์ไม่ได้ เปิดหน้านี้ในเบราว์เซอร์แล้วลองใหม่' : 'บันทึกไม่สำเร็จ ลองอีกครั้ง'); }
   else if (window.claude) say('หน้านี้บันทึกไฟล์ไม่ได้ในมุมมองนี้ ลองเปิดจากบัญชี Claude ในเบราว์เซอร์');
-  else { const a = el('a', { href: URL.createObjectURL(file), download: filename }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
+  else { const a = el('a', { href: URL.createObjectURL(file), download: filename }); a.click(); $('love').hidden = false; setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 }
 $('make').onclick = () => file ? keep() : make();
 document.querySelector('.panel').addEventListener('click', e => { if (file && e.target.closest('#stops,#add,#clear')) { file = null; label(); } }); document.querySelector('.panel').addEventListener('input', () => { if (file) { file = null; label(); } });
+
+/* ---------- welcome page and sharing ---------- */
+const HELLO = KEY + '-ok-1', hello = $('hello'), SITE = 'https://travel-map.108bigbear.workers.dev/'; // raise the number in HELLO when the terms change
+let agreed = false; try { agreed = !!localStorage.getItem(HELLO); } catch { }
+const welcome = () => { $('ok').textContent = agreed ? 'ปิด' : 'ตกลง เข้าใช้งาน'; $('agree').hidden = agreed; hello.showModal(); hello.querySelector('.read').scrollTop = 0; $('hi').focus(); };
+hello.addEventListener('cancel', e => { if (!agreed) e.preventDefault(); }); hello.addEventListener('close', () => { if (!agreed) welcome(); });
+$('ok').onclick = () => { const first = !agreed; agreed = true; try { localStorage.setItem(HELLO, new Date().toISOString()); } catch { } hello.close(); if (first && ready) show(true); };
+$('terms').onclick = () => { stop(); welcome(); };
+document.querySelectorAll('.share').forEach(b => b.onclick = async () => {
+  const word = b.textContent, tell = s => { b.textContent = s; setTimeout(() => b.textContent = word, 2500); };
+  if (navigator.share) try { return await navigator.share({ title: 'แผนที่เล่าทริป', text: 'ทำวิดีโอแผนที่เล่าทริปฟรี ไม่ต้องสมัคร', url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(SITE); tell('คัดลอกลิงก์แล้ว'); } catch { tell(SITE); }
+});
+if (!agreed) welcome();
 
 /* ---------- start ---------- */
 face();

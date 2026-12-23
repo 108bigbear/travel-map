@@ -57,7 +57,9 @@
 
 ### ควรรู้
 
-- ทริปและวิดีโออยู่ในเครื่องของคุณ ไม่ถูกส่งขึ้นเซิร์ฟเวอร์
+- เราไม่เก็บข้อมูลของคุณ ทริปและวิดีโออยู่ในเครื่องของคุณ ไม่ถูกส่งขึ้นเซิร์ฟเวอร์ และไม่มีตัวติดตามการใช้งาน
+- เว็บฝากไว้กับ Cloudflare ซึ่งอาจเห็นข้อมูลทางเทคนิค เช่น หมายเลข IP เหมือนเว็บทั่วไป
+- อ่านข้อกำหนดการใช้งานได้ที่ลิงก์ท้ายหน้าเว็บ
 - ระยะทางวัดเป็นเส้นตรงระหว่างเมือง และเส้นถนนเป็นเส้นสมมติเพื่อความสวยงาม
 - เมืองที่แค่ต่อเครื่องไม่นับเป็นสถานที่หรือประเทศที่ไป
 
@@ -111,7 +113,9 @@ To clear everything, press **เริ่มทริปใหม่** at the to
 
 ### Good to know
 
-- Your trips and videos stay on your device and are not sent to a server.
+- We don't collect your data. Your trips and videos stay on your device, are not sent to a server, and there is no usage tracking.
+- The site is hosted on Cloudflare, which may see technical data such as IP addresses, as with any website.
+- The terms of use are linked at the bottom of the app (in Thai).
 - Distances are straight lines between cities, and road shapes are decorative.
 - Connection cities don't count as places or countries visited.
 
@@ -131,7 +135,10 @@ npx wrangler deploy   # ขึ้น Cloudflare / deploy to Cloudflare
 | `public/index.html` | หน้าตาแอพ / page and styles |
 | `public/app.js` | ฟอร์มทริป ตัวเล่น และการสร้าง MP4 / trip editor, player and MP4 export |
 | `public/film.js` | ลำดับเวลา กล้อง และป้าย / timeline, camera and labels |
+| `public/vendor/` | ไลบรารี ฟอนต์ และสัญญาอนุญาต / libraries, fonts and their licences |
 | `public/globe.js`, `models.js` | ลูกโลกและพาหนะ 3 มิติ / 3D globe and vehicles |
+
+ขอบคุณที่ใช้งาน ถ้าแอพใช้ดี ฝากแชร์และรีวิวให้ด้วย / Thank you for using it. If you like it, please share it and leave a review.
 
 ## ที่มาของข้อมูล / Credits
 

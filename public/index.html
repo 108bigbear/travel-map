@@ -5,7 +5,7 @@
 <title>แผนที่เล่าทริป</title>
 <meta name="claude:search" content="Travel recap map video maker in Thai. Each trip card has its own origin, destination, connections, one-way or round-trip choice and vehicle; add as many as you like (plane, car, bus, train or ship), then watch a vehicle fly or drive across a 3D satellite globe with flags, city labels and coloured route lines, ending on trip totals. Exports a vertical, square or wide MP4 for TikTok and Reels.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#10202e,#eef3f7);--mute:light-dark(#546270,#a3b0bb);--line:light-dark(#d5dde3,#2d363e);--soft:light-dark(#eef5fb,#1a2128);--sea:light-dark(#0a62c4,#5caeff);--on:light-dark(#fff,#06182c);--go:#f0442e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -18,7 +18,7 @@ button:disabled{opacity:.4;cursor:default}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","mp4-muxer":"https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","mp4-muxer":"./vendor/mp4-muxer.js"}}</script>
 </head>
 <body data-step="edit">
 <style>
@@ -156,19 +156,57 @@ h2{font-size:18px;margin:0 0 10px;font-weight:600}
 #prog{margin-top:12px}
 .bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--go)}
 #msg{margin:10px 0 0}#msg:empty{display:none}
-footer{font-size:13px;color:var(--mute)}
+footer{font-size:13px;color:var(--mute);margin-top:24px}footer .txt{font-size:14px;padding:0 16px 0 0}
+#love{margin-top:14px;padding:14px;border-radius:12px;background:var(--soft)}#love p{margin:0 0 10px}.share:not(.txt){width:100%;min-height:48px;background:var(--sea);color:var(--on);font-weight:600}
 </style>
   <div>
     <button id="make" disabled>สร้างไฟล์ MP4</button>
     <div id="prog" hidden><div class="bar"><i id="fill"></i></div><div class="head"><span id="pct"></span><button class="txt" id="stop">ยกเลิก</button></div></div>
     <p id="msg" role="status"></p>
+    <div id="love" hidden><p>ขอบคุณที่ใช้งาน ถ้าแอพใช้ดี ฝากแชร์และรีวิวให้ด้วยนะ</p><button class="share">แชร์ให้เพื่อน</button></div>
     <button id="back" data-go="edit">กลับไปแก้เส้นทาง</button>
   </div>
   </div>
-  <footer>ระยะทางวัดเป็นเส้นตรงระหว่างเมือง ภาพโลกจาก NASA Blue Marble เส้นพรมแดนจาก Natural Earth ชื่อเมืองจาก GeoNames (CC BY 4.0) ธงจาก flag-icons</footer>
+  <footer>ระยะทางวัดเป็นเส้นตรงระหว่างเมือง ภาพโลกจาก NASA Blue Marble เส้นพรมแดนจาก Natural Earth ชื่อเมืองจาก GeoNames (CC BY 4.0) ธงจาก flag-icons<br><button class="txt" id="terms">ข้อกำหนดและความเป็นส่วนตัว</button><button class="txt share">แชร์แอพนี้</button></footer>
 </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<style>
+#hello{width:min(100%,560px);max-width:100%;max-height:min(100dvh,860px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);overflow:hidden}
+#hello[open]{display:flex;flex-direction:column}
+#hello::backdrop{background:#000b}
+#hello header{flex:none;padding:58px 22px 16px;color:#fff;background:linear-gradient(#0000 10%,#000a),url(tex/base.jpg) 79% 38%/1500px #06224a}
+#hello h2{outline:0;font-size:28px;line-height:1.2;margin:0}#hello header p{margin:4px 0 0}
+#hello .read{overflow:auto;padding:4px 22px 16px}
+#hello h3{font-size:18px;margin:18px 0 4px}
+#hello .read p{margin:0}#hello ul{margin:4px 0 0;padding-left:20px}#hello li{margin:5px 0}
+#hello .go{flex:none;padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:1.5px solid var(--line)}
+#ok{width:100%;min-height:54px;background:var(--sea);color:var(--on);font-weight:700;font-size:18px}
+#hello small{display:block;text-align:center;margin-bottom:8px;font-size:14px;color:var(--mute)}
+@media(max-width:560px){#hello{margin:auto 0 0;border-radius:18px 18px 0 0;max-height:94dvh}}
+</style>
+<dialog id="hello" aria-labelledby="hi">
+  <header><h2 id="hi" tabindex="-1">ยินดีต้อนรับสู่แผนที่เล่าทริป</h2><p>ทำวิดีโอแผนที่เล่าทริปของคุณ ใช้ฟรี ไม่ต้องสมัครสมาชิก</p></header>
+  <div class="read" tabindex="0" role="region" aria-label="ข้อกำหนดการใช้งาน">
+    <h3>เราไม่เก็บข้อมูลของคุณ</h3>
+    <ul>
+      <li>ทริป ข้อความ และวิดีโอ อยู่ในเครื่องของคุณเท่านั้น ไม่ถูกส่งมาให้เรา และเรามองไม่เห็น</li>
+      <li>ไม่มีการสมัครสมาชิก ไม่มีโฆษณา และไม่มีตัวติดตามการใช้งาน</li>
+      <li>เว็บนี้ฝากไว้กับ Cloudflare ซึ่งอาจเห็นข้อมูลทางเทคนิคตอนเปิดเว็บ เช่น หมายเลข IP เหมือนเว็บทั่วไป</li>
+    </ul>
+    <h3>ข้อกำหนดการใช้งาน</h3>
+    <ul>
+      <li>นำคลิปที่สร้างไปโพสต์หรือแชร์ได้ฟรี</li>
+      <li>คุณรับผิดชอบข้อความและเนื้อหาที่ใส่ในคลิป และไม่นำแอพไปใช้ในทางที่ผิดกฎหมายหรือละเมิดผู้อื่น</li>
+      <li>แผนที่ พรมแดน เส้นทาง และระยะทาง เป็นภาพประกอบ ไม่ควรใช้นำทางหรืออ้างอิงทางการ</li>
+      <li>แอพให้ใช้ตามสภาพ อาจมีข้อผิดพลาด ปรับเปลี่ยน หรือหยุดให้บริการได้</li>
+      <li>ทริปที่บันทึกไว้จะหาย ถ้าล้างข้อมูลเบราว์เซอร์หรือใช้โหมดไม่ระบุตัวตน</li>
+    </ul>
+    <h3>ขอบคุณที่แวะมาใช้งาน</h3>
+    <p>ถ้าแอพใช้ดี โปรดแชร์ให้เพื่อนและช่วยรีวิวให้ด้วย ทุกการบอกต่อเป็นกำลังใจให้เราพัฒนาต่อ ขอบคุณมาก</p>
+  </div>
+  <div class="go"><small id="agree">กดตกลงถือว่ายอมรับข้อกำหนดการใช้งาน</small><button id="ok">ตกลง เข้าใช้งาน</button></div>
+</dialog>
+<script src="vendor/topojson-client.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
