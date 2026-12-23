@@ -28,9 +28,12 @@
 3. ในการ์ด **เที่ยวที่ 1** เลือก **ต้นทาง** และ **ปลายทาง** แล้วเลือกพาหนะ
 4. ถ้าต้องการ เลือก **ไป-กลับ** หรือกด **+ ต่อเครื่อง** เพื่อใส่เมืองที่แวะ
 5. กด **+ เพิ่มเที่ยวเดินทาง** เพื่อเพิ่มเที่ยวต่อไป หรือ **+ ขากลับไปจุดเริ่มต้น** เพื่อกลับเมืองแรก
-6. ตั้งสัดส่วน ความเร็ว และสีเส้นทาง แล้วกดปุ่มเล่นเพื่อดูตัวอย่าง
+6. บนมือถือ กด **ดูตัวอย่างคลิป** เพื่อไปขั้นที่ 2 (บนคอมพิวเตอร์ วิดีโออยู่ข้างฟอร์มอยู่แล้ว)
+7. ตั้งสัดส่วน ความเร็ว และสีเส้นทาง แล้วกดเล่นเพื่อดูตัวอย่าง ถ้าจะแก้เส้นทาง กด **กลับไปแก้เส้นทาง**
 
-อยากเริ่มใหม่ทั้งหมด กด **เริ่มทริปใหม่** ที่มุมบน
+ข้อมูลที่กรอกบันทึกอัตโนมัติในเบราว์เซอร์ ปิดแล้วเปิดใหม่ก็ยังอยู่
+
+อยากเริ่มใหม่ทั้งหมด กด **เริ่มทริปใหม่** ที่มุมบน ถ้ากดพลาด กด **กู้ทริปเดิมกลับมา**
 
 > ไม่เจอเมืองที่ต้องการ? ลองพิมพ์ชื่ออังกฤษ หรือวางพิกัด เช่น `13.75, 100.50` แล้วกดรูปดินสอเพื่อตั้งชื่อเอง
 
@@ -78,9 +81,11 @@ A web app that turns your trips into an animated map video. Pick cities and vehi
 3. In the first trip card, choose the origin (**ต้นทาง**) and destination (**ปลายทาง**), then a vehicle.
 4. If you need to, switch to round trip (**ไป-กลับ**) or add a connection (**+ ต่อเครื่อง**).
 5. Add another trip with **+ เพิ่มเที่ยวเดินทาง**, or return to the first city with **+ ขากลับไปจุดเริ่มต้น**.
-6. Set the aspect ratio (**สัดส่วน**), speed (**ความเร็ว**) and line colour (**สีเส้นทาง**), then press play to preview.
+6. Set the aspect ratio (**สัดส่วน**), speed (**ความเร็ว**) and line colour (**สีเส้นทาง**), then press play to preview. On a phone, first press **ดูตัวอย่างคลิป** (preview); **กลับไปแก้เส้นทาง** takes you back to editing.
 
-To clear everything, press **เริ่มทริปใหม่** at the top.
+What you enter is saved automatically in your browser.
+
+To clear everything, press **เริ่มทริปใหม่** at the top. **กู้ทริปเดิมกลับมา** brings the old trip back.
 
 > Can't find a city? Paste coordinates such as `13.75, 100.50`, then use the pencil button to name it.
 

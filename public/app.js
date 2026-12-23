@@ -30,18 +30,19 @@ function search(q) {
   for (const p of P) { if (p.k1.startsWith(n) || p.k2 && p.k2.startsWith(n)) A.push(p); else if (p.k1.includes(n) || p.k2.includes(n)) B.push(p); else if (p.k3.startsWith(n)) C.push(p); if (A.length > 40) break; }
   return [...A, ...(n.length > 1 ? B : []), ...C].slice(0, 40);
 }
+let late = null; const settle = () => { const f = late; late = null; f?.(); }; document.addEventListener('click', settle, true);
 function picker(value, label, onPick) {
   const id = 'p' + Math.random().toString(36).slice(2), inp = el('input', { type: 'text', autocomplete: 'off', placeholder: 'พิมพ์ชื่อเมือง ไทยหรืออังกฤษ' }), fl = el('span', { className: 'flag' }), ul = el('ul', { className: 'list', id, hidden: true }), box = el('div', { className: 'pick' }, inp, fl, ul);
   for (const [a, b] of Object.entries({ role: 'combobox', 'aria-label': label, 'aria-expanded': 'false', 'aria-controls': id, 'aria-autocomplete': 'list' })) inp.setAttribute(a, b); ul.setAttribute('role', 'listbox');
-  let R = [], at = 0; const show = v => { inp.value = v ? v.th || v.en : ''; setFlag(fl, v?.cc); inp.classList.toggle('bad', !v && ready); }; show(value);
+  let R = [], at = 0, typed = false; const show = v => { inp.value = v ? v.th || v.en : ''; setFlag(fl, v?.cc); inp.classList.toggle('bad', !v && ready); }; show(value);
   const close = () => { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
   const mark = () => [...ul.children].forEach((l, i) => { l.setAttribute('aria-selected', i === at); if (i === at && l.id) { inp.setAttribute('aria-activedescendant', l.id); l.scrollIntoView({ block: 'nearest' }); } });
   const list = q => {
     R = search(q); at = 0; ul.replaceChildren(...R.map((p, i) => { const f = el('span', { className: 'flag' }); setFlag(f, p.cc); const li = el('li', { id: id + i }, f, el('span', {}, p.th || p.en, el('small', { textContent: [p.th && p.en, country(p.cc)].filter(Boolean).join(' · ') }))); li.setAttribute('role', 'option'); li.onpointerdown = e => e.preventDefault(); li.onclick = () => take(i); return li; }));
     if (!R.length) ul.append(el('li', { textContent: 'ไม่พบเมืองนี้ ลองชื่ออังกฤษ หรือวางพิกัด เช่น 13.75, 100.50' })); ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); mark();
   };
-  const take = i => { if (!R[i]) return; const { en, th, cc, lat, lng } = R[i]; value = { en, th, cc, lat, lng }; show(value); close(); onPick(value); };
-  inp.onfocus = () => { inp.select(); list(''); }; inp.oninput = () => list(inp.value); inp.onblur = () => { close(); show(value); };
+  const take = i => { if (!R[i]) return; typed = false; delete inp.dataset.typing; const { en, th, cc, lat, lng } = R[i]; value = { en, th, cc, lat, lng }; show(value); close(); onPick(value); };
+  inp.onfocus = () => { inp.select(); list(''); }; inp.oninput = () => { typed = true; inp.dataset.typing = 1; list(inp.value); }; inp.onblur = () => { const q = norm(inp.value), hit = typed && q.length > 1 && R[0] && (R[0].k1?.startsWith(q) || R[0].k2?.startsWith(q)) ? R[0] : null; typed = false; close(); if (!hit) return show(value); show(hit); late = () => { if (inp.isConnected && document.activeElement !== inp) { R = [hit]; take(0); } }; setTimeout(settle, 250); }; // a name typed but not tapped still counts
   inp.onkeydown = e => { if (e.isComposing) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (ul.hidden) return list(inp.value); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + R.length) % (R.length || 1); mark(); } else if (e.key === 'Enter' && !ul.hidden) { e.preventDefault(); take(at); } else if (e.key === 'Escape') { close(); } };
   box.input = inp; return box;
 }
@@ -61,6 +62,7 @@ function editor(focus) {
     nm.oninput = () => { for (const q of L) for (const p of stops(q)) if (same(p, place)) p.name = nm.value.trim(); changed(i, true); };
     return el('div', { className: 'end' }, el('span', { textContent: word }), el('div', { className: 'row' }, pick, btn(I.pen, 'เปลี่ยนชื่อบนป้าย', () => { nm.hidden = false; nm.focus(); }, !place), ...(o === l ? [] : [btn(I.bin, 'ลบจุดนี้', () => { o.splice(key, 1); redo(i); })])), nm);
   };
+  const boxes = () => [...$('stops').querySelectorAll('[role=combobox]')], keep = focus ? -1 : boxes().indexOf(document.activeElement), half = keep >= 0 && document.activeElement.dataset.typing ? document.activeElement.value : null;
   $('stops').replaceChildren(...L.map((l, i) => {
     const m = el('div', { className: 'modes', role: 'group' }); m.setAttribute('aria-label', 'เดินทางโดย');
     for (const k in MODES) { const b = el('button', { innerHTML: MODES[k][1] + MODES[k][0] }); b.setAttribute('aria-pressed', l.mode === k); b.onclick = () => { l.mode = k; redo(i); }; m.append(b); }
@@ -80,18 +82,25 @@ function editor(focus) {
     return li;
   }));
   if (focus) $('stops').lastElementChild.querySelector(trip.legs.at(-1).from ? '.end:nth-child(2) [role=combobox]' : '[role=combobox]').focus();
+  if (keep >= 0) { const b = boxes()[keep]; b?.focus({ preventScroll: true }); if (b && half != null) { b.value = half; b.dispatchEvent(new Event('input')); } }
   homeState();
 }
-const homeState = () => { const a = L0(), z = trip.legs.at(-1); $('home').disabled = !trip.legs.every(done) || same(a, arrive(z)); }, L0 = () => trip.legs[0].from;
+const homeState = () => { undoState(); const a = L0(), z = trip.legs.at(-1); $('home').disabled = !trip.legs.every(done) || same(a, arrive(z)); }, L0 = () => trip.legs[0].from;
 $('home').onclick = () => { const z = trip.legs.at(-1); trip.legs.push({ mode: z.mode === 'plane' || trip.legs[0].mode !== 'plane' ? z.mode : 'plane', from: { ...arrive(z) }, to: { ...L0() } }); editor(); changed(trip.legs.length - 1); };
 $('add').onclick = () => { if (trip.legs.some(l => !done(l))) { say('เลือกต้นทางและปลายทางของเที่ยวก่อนหน้าให้ครบก่อน'); return $('stops').querySelector('.bad')?.focus(); } const p = trip.legs.at(-1); trip.legs.push({ mode: p.mode, from: { ...arrive(p) }, to: null }); editor(true); save(); };
-$('clear').onclick = () => { stop(); trip = { legs: [{ mode: 'plane', from: null, to: null }] }; $('title').value = ''; editor(); $('stops').querySelector('input').focus(); save(); say('เลือกต้นทางและปลายทางของเที่ยวแรก'); $('make').disabled = $('play').disabled = true; };
+const PREV = KEY + '-prev', undoState = () => { let p = null; try { p = localStorage.getItem(PREV); } catch { } $('undo').hidden = !p || trip.legs.some(done); };
+const apply = S => { trip = upgrade(S.trip); for (const i of OPT) if (S.opt && i in S.opt) $(i).type === 'checkbox' ? $(i).checked = S.opt[i] : $(i).value = S.opt[i]; };
+$('clear').onclick = () => { stop(); if (trip.legs.some(done)) try { localStorage.setItem(PREV, JSON.stringify(state())); } catch { } trip = { legs: [{ mode: 'plane', from: null, to: null }] }; $('title').value = ''; editor(); $('stops').querySelector('input').focus(); save(); say('เลือกต้นทางและปลายทางของเที่ยวแรก'); $('make').disabled = $('play').disabled = true; };
+$('undo').onclick = () => { try { apply(JSON.parse(localStorage.getItem(PREV))); film.size(...dims(720)); editor(); changed(null); } catch { } };
 
 /* ---------- preview ---------- */
 const OPT = ['title', 'ratio', 'speed', 'color', 'res', 'hl', 'stats'], val = i => $(i).type === 'checkbox' ? $(i).checked : $(i).value;
 const state = () => ({ trip, opt: Object.fromEntries(OPT.map(i => [i, val(i)])) });
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch { } window.claude?.hot?.snapshot?.(state); };
-const say = s => $('msg').textContent = s;
+const savedNote = ok => $('saved').textContent = ok ? 'บันทึกอัตโนมัติไว้ในเครื่องนี้' : 'เบราว์เซอร์นี้ไม่ยอมให้บันทึก ปิดหน้านี้แล้วข้อมูลจะหาย';
+const save = () => { if (!trip) return; try { localStorage.setItem(KEY, JSON.stringify(state())); savedNote(true); } catch { savedNote(false); } window.claude?.hot?.snapshot?.(state); };
+for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, save);
+const say = s => $('msg').textContent = $('hint').textContent = s;
+const visible = () => $('out').offsetParent !== null; // the preview only draws when someone can see it
 const dims = s => ({ '9:16': [s, s * 16 / 9], '1:1': [s, s], '16:9': [s * 16 / 9, s] })[$('ratio').value].map(Math.round);
 const small = matchMedia('(max-width:820px)').matches || matchMedia('(pointer:coarse)').matches;
 function options() { const [w, h] = dims(720); return { w, h, title: $('title').value.trim(), speed: +$('speed').value, color: $('color').value, hl: $('hl').checked, stats: $('stats').checked }; }
@@ -100,7 +109,7 @@ let pend; function changed(i, quiet) {
   save(); if (!ready || busy) return; const ok = rebuild(); $('make').disabled = $('play').disabled = !ok; if (!ok) return; say('');
   const l = i == null ? null : film.legs.find(l => l.no === i && l.mode !== 'gap' && !l.back && !l.b.via) || film.legs.at(-1);
   if (!playing || !quiet) { stop(); t = l ? l.t0 + .45 * (l.t1 - l.t0) : Math.min(t, film.total); }
-  paint(); clearTimeout(pend); pend = setTimeout(sharpen, 350);
+  clearTimeout(pend); if (!visible()) return; paint(); pend = setTimeout(sharpen, 350);
 }
 async function sharpen() {
   const ids = film.tiles(small ? 8 : 14), key = [...ids].sort().join(); if (key === loaded) return; loaded = key; const j = ++job;
@@ -113,12 +122,32 @@ function start() { if (busy) return; if (t >= film.total - .05) t = 0; playing =
 function stop() { playing = false; face(); }
 function face() { $('play').innerHTML = playing ? PAUSE : PLAY; $('play').setAttribute('aria-label', playing ? 'หยุด' : 'เล่น'); }
 $('play').onclick = () => playing ? stop() : start(); $('seek').oninput = e => { stop(); t = e.target.value / 1000 * film.total; paint(); };
-for (const i of OPT) $(i).addEventListener(i === 'title' ? 'input' : 'change', () => { if (i === 'res') return save(); if (i === 'ratio') film.size(...dims(720)); if (i === 'color') editor(); changed(null); if (i === 'title' && ready && !busy) { t = Math.min(1, film.intro * .5); paint(); } });
+for (const i of OPT) $(i).addEventListener(i === 'title' ? 'input' : 'change', () => { if (i === 'res') return save(); if (i === 'ratio') film.size(...dims(720)); if (i === 'color') editor(); changed(null); if (i === 'title' && ready && !busy && film.legs.length && visible()) { t = Math.min(1, film.intro * .5); paint(); } });
 
 // tap the opening text in the preview to edit it
 const onTitle = e => { const b = $('out').getBoundingClientRect(), y = (e.clientY - b.top) / b.height; return ready && !busy && film && t < film.intro + .3 && $('title').value.trim() && y > .1 && y < .26; };
-$('out').addEventListener('click', e => { if (onTitle(e)) { stop(); $('title').focus(); $('title').select(); } });
+$('out').addEventListener('click', e => { if (onTitle(e)) { stop(); go('edit'); $('title').focus(); $('title').select(); } });
 $('out').addEventListener('pointermove', e => $('out').style.cursor = onTitle(e) ? 'text' : '');
+
+/* ---------- two steps on a phone, and hiding the video ---------- */
+const phone = matchMedia('(max-width:820px)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+async function show(play) { if (!visible() || !film?.legs.length || busy) return; paint(); await sharpen(); if (!visible() || busy) return; paint(); if (play && !calm.matches && !playing) { t = 0; start(); } }
+function step(s) {
+  if (s === 'preview' && phone.matches) {
+    const bad = trip?.legs.findIndex(l => !done(l)) ?? -1;
+    if (bad >= 0) { say(`เที่ยวที่ ${bad + 1} ยังเลือกเมืองไม่ครบ เลือกให้ครบหรือลบเที่ยวนั้นก่อน`); s = 'edit'; if (location.hash === '#preview') history.replaceState(null, '', '#edit'); $('stops').children[bad]?.scrollIntoView({ block: 'center' }); }
+  }
+  const was = document.body.dataset.step; document.body.dataset.step = s; document.querySelectorAll('#tabs button').forEach(b => b.dataset.go === s ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  if (was === s || !phone.matches) return; if (s === 'preview') { scrollTo(0, 0); say(''); show(true); } else { if (!busy) stop(); scrollTo(0, back0); }
+}
+let back0 = 0; // where the editor was scrolled to
+const go = s => { if (document.body.dataset.step === 'edit') back0 = scrollY; if (location.hash.slice(1) !== s) location.hash = s; step(s); };
+addEventListener('hashchange', () => { if (document.body.dataset.step === 'edit') back0 = scrollY; step(location.hash === '#preview' ? 'preview' : 'edit'); });
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+phone.addEventListener('change', () => show(false));
+function video(on) { document.body.classList.toggle('novid', !on); $('hide').textContent = on ? 'ซ่อนวิดีโอ' : 'แสดงวิดีโอ'; $('hide').setAttribute('aria-expanded', on); try { localStorage.setItem(KEY + '-hide', on ? '' : '1'); } catch { } if (on) show(false); else stop(); }
+$('hide').onclick = () => video(document.body.classList.contains('novid'));
+const lock = on => { $('edit').inert = on; document.querySelector('.opt').inert = on; }; // no edits while the file is being made
 
 /* ---------- MP4 ---------- */
 let cancel = false, file = null; $('stop').onclick = () => cancel = true;
@@ -128,7 +157,7 @@ async function pickCodec(w, h, fps) {
 }
 async function make() {
   if (!trip.legs.every(done)) { $('stops').querySelector('.bad')?.focus(); return say('ยังมีเที่ยวที่เลือกเมืองไม่ครบ เลือกให้ครบหรือลบเที่ยวนั้นก่อน'); }
-  stop(); say(''); file = null; busy = true; cancel = false; $('make').disabled = $('play').disabled = $('seek').disabled = true; $('prog').hidden = false; $('fill').style.width = 0; $('pct').textContent = 'กำลังเตรียม…'; const back = t, FPS = 30; let enc;
+  stop(); say(''); file = null; busy = true; lock(true); cancel = false; $('make').disabled = $('play').disabled = $('seek').disabled = true; $('prog').hidden = false; $('fill').style.width = 0; $('pct').textContent = 'กำลังเตรียม…'; const back = t, FPS = 30; let enc;
   try {
     clearTimeout(pend); await sharpen(); let [w, h] = dims(+$('res').value), cfg = await pickCodec(w, h, FPS); if (!cfg && w * h > 1e6) { [w, h] = dims(720); cfg = await pickCodec(w, h, FPS); if (cfg) say('เครื่องนี้ทำ 1080p ไม่ได้ จึงใช้ 720p แทน'); }
     if (!cfg) throw new Error('เบราว์เซอร์นี้สร้าง MP4 ไม่ได้ ลองเปิดด้วย Chrome, Edge หรือ Safari รุ่นใหม่');
@@ -141,7 +170,7 @@ async function make() {
     }
     await enc.flush(); if (err) throw err; mux.finalize(); file = new Blob([mux.target.buffer], { type: 'video/mp4' }); say(`สร้างเสร็จแล้ว ${w}×${h} ยาว ${mmss(film.total)} ขนาด ${(file.size / 1e6).toFixed(1)} MB กดปุ่มบันทึกได้เลย`);
   } catch (e) { say(e === 0 ? 'ยกเลิกแล้ว' : e.message || 'สร้างไฟล์ไม่สำเร็จ ลองเลือก 720p'); }
-  if (enc && enc.state !== 'closed') enc.close(); film.size(...dims(720)); busy = false; t = back; paint(); $('prog').hidden = true; $('make').disabled = $('play').disabled = $('seek').disabled = false; label();
+  if (enc && enc.state !== 'closed') enc.close(); film.size(...dims(720)); busy = false; lock(false); t = back; paint(); $('prog').hidden = true; $('make').disabled = $('play').disabled = $('seek').disabled = false; label();
 }
 const label = () => $('make').textContent = file ? 'บันทึก MP4 ลงเครื่อง' : 'สร้างไฟล์ MP4';
 async function keep() {
@@ -163,10 +192,10 @@ async function boot(data) {
     const img = new Image(); img.src = 'tex/flags.png'; const topo = get('data/countries.json').then(r => r.json()), base = globe.loadBase();
     const names = {}; P = (await (await get('data/cities.csv')).text()).split('\n').slice(1).map(l => { const m = l[0] === '"' || l.includes('"') ? l.match(/("[^"]*"|[^,]*)(,|$)/g).map(s => s.replace(/,$/, '').replace(/^"|"$/g, '')) : l.split(','), [en, th, cc, lat, lng] = m; const c = names[cc] ??= norm(country(cc)); return { en, th, cc, lat: +lat, lng: +lng, k1: norm(en), k2: norm(th), k3: c }; });
     if (S?.opt) for (const i of OPT) if (i in S.opt) $(i).type === 'checkbox' ? $(i).checked = S.opt[i] : $(i).value = S.opt[i];
-    trip = upgrade(S?.trip) || sample(); if (!S) $('title').value = 'ปีนี้ไปไหนมาบ้าง?'; ready = true; editor();
+    trip = upgrade(S?.trip) || sample(); if (!S) $('title').value = 'ปีนี้ไปไหนมาบ้าง?'; ready = true; editor(); try { if (localStorage.getItem(KEY + '-hide')) video(false); } catch { } step(location.hash === '#preview' ? 'preview' : 'edit');
     film = new Film(globe, $('out')); film.flags = { img, cc: FLAGS }; film.size(...dims(720)); globe.setTopo(await topo); await Promise.all([base, img.decode().catch(() => { }), ...['500', '600', '700'].map(w => document.fonts.load(w + ' 40px "IBM Plex Sans Thai"', 'กขAB12').catch(() => { }))]);
     const ok = rebuild(); $('make').disabled = $('play').disabled = !ok; if (!ok) { globe.look(film.center || globe.cam.position.clone().set(-.2, .95, .25), 2.6, .2); globe.draw(); film.x.drawImage(globe.canvas, 0, 0, film.w, film.h); $('load').textContent = ''; return; }
-    t = film.legs[0].t0; paint(); await sharpen(); paint(); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { t = 0; start(); }
+    t = film.legs[0].t0; $('load').textContent = ''; paint(); await show(true);
   } catch (e) { $('load').textContent = e.message; console.error(e); }
 }
 window.app = { get film() { return film; }, get globe() { return globe; }, seek(s) { stop(); t = s; paint(); }, make, get file() { return file; } };
